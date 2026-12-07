@@ -442,67 +442,214 @@ combined_lr_train_pred_4 = combined_lr_4.predict(x_train_combined)
 combined_lr_train_accuracy_4 = accuracy_score(y_train, combined_lr_train_pred_4)
 print("Combined train accuracy 4:", combined_lr_train_accuracy_4)
 # cross validation
-from sklearn.model_selection import StratifiedGroupKFold
-cv=StratifiedGroupKFold(n_splits=5,shuffle=True,random_state=42)
-groups_train=train['prompt_id'].iloc[train_idx]
-print(groups_train.shape)
-cv_scores = []
-for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(x_train,y_train,groups=groups_train)):
-   text_fold_train=text_train.iloc[train_idx_cv]
-   text_fold_val=text_train.iloc[valid_idx_cv]
-   y_fold_train=y_train.iloc[train_idx_cv]
-   y_fold_val=y_train.iloc[valid_idx_cv]
-   fold_tfidf=TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=20000)
-   x_fold_train=fold_tfidf.fit_transform(text_fold_train)
-   x_fold_val=fold_tfidf.transform(text_fold_val)
-   fold_model=LogisticRegression(C=100,max_iter=1000)
-   fold_model.fit(x_fold_train,y_fold_train)
-   fold_pred=fold_model.predict(x_fold_val)
-   fold_accuracy=accuracy_score(y_fold_val,fold_pred)
-   print("CV fold accuracy:",fold_accuracy)
-   cv_scores.append(fold_accuracy)
-mean_accuracy=np.mean(cv_scores)
-print("Mean of Fold accuracy",mean_accuracy)
-####### word ########
-cv_scores2 = []
-for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(x_train,y_train,groups=groups_train)):
-      text_fold_train = text_train.iloc[train_idx_cv]
-      text_fold_val = text_train.iloc[valid_idx_cv]
-      y_fold_train = y_train.iloc[train_idx_cv]
-      y_fold_val = y_train.iloc[valid_idx_cv]
-      word_tfidf = TfidfVectorizer()
-      x_word_train=word_tfidf.fit_transform(text_fold_train)
-      x_word_val=word_tfidf.transform(text_fold_val)
-      word_fold_lr=LogisticRegression(C=100,max_iter=1000)
-      word_fold_lr.fit(x_word_train,y_fold_train)
-      word_fold_lr_pred=word_fold_lr.predict(x_word_val)
-      word_fold_lr_accuracy=accuracy_score(y_fold_val,word_fold_lr_pred)
-      print("Word fold accuracy:",word_fold_lr_accuracy)
-      cv_scores2.append(word_fold_lr_accuracy)
-mean2_accuracy=np.mean(cv_scores2)
-print("Mean2 of Fold accuracy:",mean2_accuracy)
-cv_scores3 = []
-for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(x_train,y_train,groups=groups_train)):
-      text_fold_train = text_train.iloc[train_idx_cv]
-      text_fold_val = text_train.iloc[valid_idx_cv]
-      y_fold_train = y_train.iloc[train_idx_cv]
-      y_fold_val = y_train.iloc[valid_idx_cv]
-      fold_tfidf=TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=20000)
-      x_fold_train=fold_tfidf.fit_transform(text_fold_train)
-      x_fold_val=fold_tfidf.transform(text_fold_val)
-      word_tfidf = TfidfVectorizer()
-      x_word_train=word_tfidf.fit_transform(text_fold_train)
-      x_word_val=word_tfidf.transform(text_fold_val)
-      x_fold_train_combined=hstack([x_fold_train,x_word_train])
-      x_fold_val_combined=hstack([x_fold_val,x_word_val])
-      combined_fold=LogisticRegression(C=100,max_iter=1000)
-      combined_fold.fit(x_fold_train_combined,y_fold_train)
-      combined_fold_pred=combined_fold.predict(x_fold_val_combined)
-      combined_fold_accuracy=accuracy_score(y_fold_val,combined_fold_pred)
-      print("Combined fold accuracy:",combined_fold_accuracy)
-      cv_scores3.append(combined_fold_accuracy)
-mean3_accuracy=np.mean(cv_scores3)
-print("Mean3 of Fold accuracy:",mean3_accuracy)
-
-
-   
+# from sklearn.model_selection import StratifiedGroupKFold
+# cv=StratifiedGroupKFold(n_splits=5,shuffle=True,random_state=42)
+# groups_train=train['prompt_id'].iloc[train_idx]
+# print(groups_train.shape)
+# cv_scores = []
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(x_train,y_train,groups=groups_train)):
+#    text_fold_train=text_train.iloc[train_idx_cv]
+#    text_fold_val=text_train.iloc[valid_idx_cv]
+#    y_fold_train=y_train.iloc[train_idx_cv]
+#    y_fold_val=y_train.iloc[valid_idx_cv]
+#    fold_tfidf=TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=20000)
+#    x_fold_train=fold_tfidf.fit_transform(text_fold_train)
+#    x_fold_val=fold_tfidf.transform(text_fold_val)
+#    fold_model=LogisticRegression(C=100,max_iter=1000)
+#    fold_model.fit(x_fold_train,y_fold_train)
+#    fold_pred=fold_model.predict(x_fold_val)
+#    fold_accuracy=accuracy_score(y_fold_val,fold_pred)
+#    print("CV fold accuracy:",fold_accuracy)
+#    cv_scores.append(fold_accuracy)
+# mean_accuracy=np.mean(cv_scores)
+# print("Mean of Fold accuracy",mean_accuracy)
+# ####### word ########
+# cv_scores2 = []
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(x_train,y_train,groups=groups_train)):
+#       text_fold_train = text_train.iloc[train_idx_cv]
+#       text_fold_val = text_train.iloc[valid_idx_cv]
+#       y_fold_train = y_train.iloc[train_idx_cv]
+#       y_fold_val = y_train.iloc[valid_idx_cv]
+#       word_tfidf = TfidfVectorizer()
+#       x_word_train=word_tfidf.fit_transform(text_fold_train)
+#       x_word_val=word_tfidf.transform(text_fold_val)
+#       word_fold_lr=LogisticRegression(C=100,max_iter=1000)
+#       word_fold_lr.fit(x_word_train,y_fold_train)
+#       word_fold_lr_pred=word_fold_lr.predict(x_word_val)
+#       word_fold_lr_accuracy=accuracy_score(y_fold_val,word_fold_lr_pred)
+#       print("Word fold accuracy:",word_fold_lr_accuracy)
+#       cv_scores2.append(word_fold_lr_accuracy)
+# mean2_accuracy=np.mean(cv_scores2)
+# print("Mean2 of Fold accuracy:",mean2_accuracy)
+# cv_scores3 = []
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(x_train,y_train,groups=groups_train)):
+#       text_fold_train = text_train.iloc[train_idx_cv]
+#       text_fold_val = text_train.iloc[valid_idx_cv]
+#       y_fold_train = y_train.iloc[train_idx_cv]
+#       y_fold_val = y_train.iloc[valid_idx_cv]
+#       fold_tfidf=TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=10000)
+#       x_fold_train=fold_tfidf.fit_transform(text_fold_train)
+#       x_fold_val=fold_tfidf.transform(text_fold_val)
+#       word_tfidf = TfidfVectorizer(max_features=10000)
+#       x_word_train=word_tfidf.fit_transform(text_fold_train)
+#       x_word_val=word_tfidf.transform(text_fold_val)
+#       x_fold_train_combined=hstack([x_fold_train,x_word_train])
+#       x_fold_val_combined=hstack([x_fold_val,x_word_val])
+#       combined_fold=LogisticRegression(C=10,max_iter=1000)
+#       combined_fold.fit(x_fold_train_combined,y_fold_train)
+#       combined_fold_pred=combined_fold.predict(x_fold_val_combined)
+#       combined_fold_accuracy=accuracy_score(y_fold_val,combined_fold_pred)
+#       print("Combined fold accuracy:",combined_fold_accuracy)
+#       cv_scores3.append(combined_fold_accuracy)
+# mean3_accuracy=np.mean(cv_scores3)
+# print("Mean3 of Fold accuracy:",mean3_accuracy)
+# train_scores = []
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(x_train,y_train,groups=groups_train)):
+#       text_fold_train = text_train.iloc[train_idx_cv]
+#       text_fold_val = text_train.iloc[valid_idx_cv]
+#       y_fold_train = y_train.iloc[train_idx_cv]
+#       y_fold_val = y_train.iloc[valid_idx_cv]
+#       fold_tfidf=TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=10000)
+#       x_fold_train=fold_tfidf.fit_transform(text_fold_train)
+#       x_fold_val=fold_tfidf.transform(text_fold_val)
+#       word_tfidf = TfidfVectorizer(max_features=10000)
+#       x_word_train=word_tfidf.fit_transform(text_fold_train)
+#       x_word_val=word_tfidf.transform(text_fold_val)
+#       x_fold_train_combined=hstack([x_fold_train,x_word_train])
+#       x_fold_val_combined=hstack([x_fold_val,x_word_val])
+#       combined_fold=LogisticRegression(C=10,max_iter=1000)
+#       combined_fold.fit(x_fold_train_combined,y_fold_train)
+#       combined_fold_pred=combined_fold.predict(x_fold_train_combined)
+#       combined_fold_accuracy=accuracy_score(y_fold_train,combined_fold_pred)
+#       print("Combined fold accuracy:",combined_fold_accuracy)
+#       train_scores.append(combined_fold_accuracy)
+# mean4_accuracy=np.mean(train_scores)
+# print("Mean4 of Fold accuracy:",mean4_accuracy)
+# # linear svc
+# from sklearn.svm import LinearSVC
+# svm_scores = []
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(x_train,y_train,groups=groups_train)):
+#       text_fold_train = text_train.iloc[train_idx_cv]
+#       text_fold_val = text_train.iloc[valid_idx_cv]
+#       y_fold_train = y_train.iloc[train_idx_cv]
+#       y_fold_val = y_train.iloc[valid_idx_cv]
+#       fold_tfidf=TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=10000)
+#       x_fold_train=fold_tfidf.fit_transform(text_fold_train)
+#       x_fold_val=fold_tfidf.transform(text_fold_val)
+#       word_tfidf = TfidfVectorizer(max_features=10000)
+#       x_word_train=word_tfidf.fit_transform(text_fold_train)
+#       x_word_val=word_tfidf.transform(text_fold_val)
+#       x_fold_train_combined=hstack([x_fold_train,x_word_train])
+#       x_fold_val_combined=hstack([x_fold_val,x_word_val])
+#       linear_svm=LinearSVC(C=1,max_iter=20000)
+#       linear_svm.fit(x_fold_train_combined, y_fold_train)
+#       linear_svm_pred=linear_svm.predict(x_fold_val_combined)
+#       linear_svm_accuracy=accuracy_score(y_fold_val,linear_svm_pred)
+#       print("SVM accuracy:",linear_svm_accuracy)
+#       svm_scores.append(linear_svm_accuracy)
+# mean5_accuracy=np.mean(svm_scores)
+# print("Mean5 of fold accuracy:",mean5_accuracy)
+# # effective hyper tuning through loop we can't need to pass diff C every time just use only this to do any values of hyperparameter
+# c_values=[0.01,0.1,1,10,100]
+# svm_results={c:[] for c in c_values}
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(text_train,y_train,groups=groups_train)):
+#       text_fold_train=text_train.iloc[train_idx_cv]
+#       text_fold_val=text_train.iloc[valid_idx_cv]
+#       y_fold_train=y_train.iloc[train_idx_cv]
+#       y_fold_val=y_train.iloc[valid_idx_cv]
+#       char_tfidf = TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=10000)
+#       x_char_train = char_tfidf.fit_transform(text_fold_train)
+#       x_char_val = char_tfidf.transform(text_fold_val)
+#       word_tfidf = TfidfVectorizer(max_features=10000)
+#       x_word_train = word_tfidf.fit_transform(text_fold_train)
+#       x_word_val = word_tfidf.transform(text_fold_val)
+#       x_fold_train_combined = hstack([x_char_train, x_word_train])
+#       x_fold_val_combined = hstack([x_char_val, x_word_val])
+#       for c in c_values:
+#             linear_svm=LinearSVC(C=c,max_iter=20000)
+#             linear_svm.fit(x_fold_train_combined,y_fold_train)
+#             linear_svm_pred = linear_svm.predict(x_fold_val_combined)
+#             svm_accuracy = accuracy_score(y_fold_val, linear_svm_pred)
+#             svm_results[c].append(svm_accuracy)
+#             print("C:",c,'fold:',fold+1,"Accuracy:",svm_accuracy)
+# for c in c_values:
+#       mean_cv=np.mean(svm_results[c])
+#       print('C:',c,'Mean CV accuracy:',mean_cv)
+# # for MultinomialNB
+# from sklearn.naive_bayes import MultinomialNB
+# nb_results = []
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(text_train,y_train,groups=groups_train)):
+#       text_fold_train=text_train.iloc[train_idx_cv]
+#       text_fold_val=text_train.iloc[valid_idx_cv]
+#       y_fold_train=y_train.iloc[train_idx_cv]
+#       y_fold_val=y_train.iloc[valid_idx_cv]
+#       char_tfidf = TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=10000)
+#       x_char_train = char_tfidf.fit_transform(text_fold_train)
+#       x_char_val = char_tfidf.transform(text_fold_val)
+#       word_tfidf = TfidfVectorizer(max_features=10000)
+#       x_word_train = word_tfidf.fit_transform(text_fold_train)
+#       x_word_val = word_tfidf.transform(text_fold_val)
+#       x_fold_train_combined = hstack([x_char_train, x_word_train])
+#       x_fold_val_combined = hstack([x_char_val, x_word_val])
+#       nb_model=MultinomialNB()
+#       nb_model.fit(x_fold_train_combined,y_fold_train)
+#       nb_pred = nb_model.predict(x_fold_val_combined)
+#       nb_accuracy = accuracy_score(y_fold_val, nb_pred)
+#       nb_results.append(nb_accuracy)
+#       print("Fold:", fold + 1, "Accuracy:", nb_accuracy)
+# mean_nb=np.mean(nb_results)
+# print("Mean of Multinomial NB:",mean_nb)
+# alpha_values = [0.01, 0.1, 0.5, 1, 2, 5, 10]
+# nb_results = {alpha: [] for alpha in alpha_values}
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(text_train,y_train,groups=groups_train)):
+#       text_fold_train=text_train.iloc[train_idx_cv]
+#       text_fold_val=text_train.iloc[valid_idx_cv]
+#       y_fold_train=y_train.iloc[train_idx_cv]
+#       y_fold_val=y_train.iloc[valid_idx_cv]
+#       char_tfidf = TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=10000)
+#       x_char_train = char_tfidf.fit_transform(text_fold_train)
+#       x_char_val = char_tfidf.transform(text_fold_val)
+#       word_tfidf = TfidfVectorizer(max_features=10000)
+#       x_word_train = word_tfidf.fit_transform(text_fold_train)
+#       x_word_val = word_tfidf.transform(text_fold_val)
+#       x_fold_train_combined = hstack([x_char_train, x_word_train])
+#       x_fold_val_combined = hstack([x_char_val, x_word_val])
+#       for alpha in alpha_values:
+#             nb_model = MultinomialNB(alpha=alpha)
+#             nb_model.fit(x_fold_train_combined, y_fold_train)
+#             nb_pred = nb_model.predict(x_fold_val_combined)
+#             nb_accuracy = accuracy_score(y_fold_val, nb_pred)
+#             nb_results[alpha].append(nb_accuracy)
+#             print("Alpha:", alpha, "Fold:", fold + 1,
+#                   "Accuracy:", nb_accuracy)
+# for alpha in alpha_values:
+#       mean_acc=np.mean(nb_results[alpha])
+#       print("Alpha:",alpha,"Mean Accuracy:",mean_acc)
+# Model Evaluation
+char_tfidf=TfidfVectorizer(analyzer='char',ngram_range=(3,5),max_features=10000)
+x_char_train=char_tfidf.fit_transform(text_train)
+x_char_val=char_tfidf.transform(text_val)
+word_tfidf=TfidfVectorizer(max_features=10000)
+x_word_train=word_tfidf.fit_transform(text_train)
+x_word_val=word_tfidf.transform(text_val)
+x_train_combined=hstack([x_char_train,x_word_train])
+x_val_combined=hstack([x_char_val,x_word_val])
+from sklearn.linear_model import LogisticRegression
+import matplotlib.pyplot as plt
+final_model=LogisticRegression(C=10,max_iter=1000)
+final_model.fit(x_train_combined,y_train)
+final_model_pred=final_model.predict(x_val_combined)
+final_model_accuracy=accuracy_score(y_val,final_model_pred)
+print("Validation Accuracy of final model:",final_model_accuracy)
+final_model_train_pred=final_model.predict(x_train_combined)
+final_model_train_accuracy=accuracy_score(y_train,final_model_train_pred)
+print("Training Accuracy of final model:",final_model_train_accuracy)
+# confusion matrix
+from sklearn.metrics import confusion_matrix,ConfusionMatrixDisplay
+cm=confusion_matrix(y_val,final_model_pred,labels=final_model.classes_)
+disp=ConfusionMatrixDisplay(confusion_matrix=cm,display_labels=final_model.classes_)
+disp.plot(xticks_rotation='vertical',values_format='d')
+plt.tight_layout()
+plt.savefig('Confusion_mat_heatmap.png')
+plt.show()
+print(classification_report(y_val, final_model_pred, zero_division=0))
