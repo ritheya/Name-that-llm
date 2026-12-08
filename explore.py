@@ -655,10 +655,14 @@ plt.show()
 print(classification_report(y_val, final_model_pred, zero_division=0))
 # error analysis
 errors=pd.DataFrame({
-    'Train':text_val.reset_index(drop=True),
+    'Text':text_val.reset_index(drop=True),
     'Actual':y_val.reset_index(drop=True),
     'Predicted':final_model_pred
 })
 misclassified=errors[errors['Actual']!=errors['Predicted']]
 print(misclassified.shape)
 print(misclassified.groupby(['Actual','Predicted']).size().sort_values(ascending=False))
+# exact_error=errors[(errors['Actual'] == 'gpt-5.6-sol') & (errors['Predicted'] == 'gpt-5.6-luna')][['Text', 'Actual', 'Predicted']].head(10)
+# print(exact_error)
+exact_err=errors[(errors['Actual']=='gpt-5.6-luna')]['Predicted'].value_counts()
+print(exact_err)
