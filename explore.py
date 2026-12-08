@@ -653,3 +653,12 @@ plt.tight_layout()
 plt.savefig('Confusion_mat_heatmap.png')
 plt.show()
 print(classification_report(y_val, final_model_pred, zero_division=0))
+# error analysis
+errors=pd.DataFrame({
+    'Train':text_val.reset_index(drop=True),
+    'Actual':y_val.reset_index(drop=True),
+    'Predicted':final_model_pred
+})
+misclassified=errors[errors['Actual']!=errors['Predicted']]
+print(misclassified.shape)
+print(misclassified.groupby(['Actual','Predicted']).size().sort_values(ascending=False))
