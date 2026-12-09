@@ -664,5 +664,56 @@ print(misclassified.shape)
 print(misclassified.groupby(['Actual','Predicted']).size().sort_values(ascending=False))
 # exact_error=errors[(errors['Actual'] == 'gpt-5.6-sol') & (errors['Predicted'] == 'gpt-5.6-luna')][['Text', 'Actual', 'Predicted']].head(10)
 # print(exact_error)
-exact_err=errors[(errors['Actual']=='gpt-5.6-luna')]['Predicted'].value_counts()
-print(exact_err)
+# exact_err=errors[(errors['Actual']=='gpt-5.6-luna')]['Predicted'].value_counts()
+# print(exact_err)
+# comb_err=misclassified.groupby(['Actual','Predicted']).size().loc[['gpt-5.6-sol','gpt-5.6-luna']]
+# print(comb_err)
+
+# text character analysis
+# for words
+# 1
+correct=errors[errors['Actual']==errors['Predicted']]
+print("Correct Predictions:")
+print(correct['Text'].str.split().str.len().mean())
+print("Incorrect predictions:")
+# 2
+print(misclassified['Text'].str.split().str.len().mean())
+print("Correct median:",
+      correct['Text'].str.split().str.len().median())
+print("Incorrect median:",
+      misclassified['Text'].str.split().str.len().median())
+# 3
+print("Correct standard deviation:",
+      correct['Text'].str.split().str.len().std())
+print("Incorrect standard deviation:",
+      misclassified['Text'].str.split().str.len().std())
+# sentence count
+import re
+correct_sent=correct['Text'].apply(lambda text:len(re.findall(r'[.!?]',text)))
+incorrect_sent= misclassified['Text'].apply(lambda text: len(re.findall(r'[.!?]', text)))
+print("Correct average response:",correct_sent.mean())
+print("Incorrect average response:",incorrect_sent.mean())
+# punctuation
+correct_punct=correct['Text'].str.count(r'[.,!?;:]')
+incorrect_punct= misclassified['Text'].str.count(r'[.,!?;:]')
+print('Correct Punctuation:',correct_punct.mean())
+print("Incorrect Punction:",incorrect_punct.mean())
+# vocabulary
+correct_vocab = correct['Text'].apply(lambda text: len(set(text.lower().split())) / len(text.split()))
+incorrect_vocab = misclassified['Text'].apply(lambda text: len(set(text.lower().split())) / len(text.split()))
+print("Correct vocabulary diversity:", correct_vocab.mean())
+print("Incorrect vocabulary diversity:", incorrect_vocab.mean())
+# avg word len
+correct_word_length = correct['Text'].apply(lambda text: sum(len(word) for word in text.split()) / len(text.split()))
+incorrect_word_length = misclassified['Text'].apply(lambda text: sum(len(word) for word in text.split()) / len(text.split()))
+print("Correct average word length:", correct_word_length.mean())
+print("Incorrect average word length:", incorrect_word_length.mean())
+# stopword
+import nltk
+nltk.download('stopwords')
+from nltk.corpus import stopwords
+stop_words=set(stopwords.words('english'))
+correct_stopword_ratio=correct['Text'].apply(lambda text:sum(words.lower() in stop_words for words in text.split())/len(text.split()))
+incorrect_stopword_ratio=misclassified['Text'].apply(lambda text:sum(words.lower() in stop_words for words in text.split())/len(text.split()))
+print("Correct stopword ratio:", correct_stopword_ratio.mean())
+print("Incorrect stopword ratio:", incorrect_stopword_ratio.mean())
