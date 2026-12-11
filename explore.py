@@ -717,3 +717,15 @@ correct_stopword_ratio=correct['Text'].apply(lambda text:sum(words.lower() in st
 incorrect_stopword_ratio=misclassified['Text'].apply(lambda text:sum(words.lower() in stop_words for words in text.split())/len(text.split()))
 print("Correct stopword ratio:", correct_stopword_ratio.mean())
 print("Incorrect stopword ratio:", incorrect_stopword_ratio.mean())
+# classwise error analysis
+report=classification_report(y_val,final_model_pred,output_dict=True,zero_division=0)
+report_df=pd.DataFrame(report).T
+class_report=report_df.loc[final_model.classes_,['precision','recall','f1-score','support']]
+print(class_report.sort_values(by='recall'))
+# seperate_cls
+sep_cls=misclassified[misclassified['Actual']=='glm-5.3']['Predicted'].value_counts()
+print(sep_cls)
+glm_confusion = misclassified[(misclassified['Actual'] == 'glm-5.3') &(misclassified['Predicted'] == 'claude-fable-5')]
+glm_confusion[['Text', 'Actual', 'Predicted']].head(3)
+print(glm_confusion)
+print(glm_confusion.iloc[0]['Text'])
