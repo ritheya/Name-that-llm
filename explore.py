@@ -729,3 +729,13 @@ glm_confusion = misclassified[(misclassified['Actual'] == 'glm-5.3') &(misclassi
 glm_confusion[['Text', 'Actual', 'Predicted']].head(3)
 print(glm_confusion)
 print(glm_confusion.iloc[0]['Text'])
+glm_actual=errors[(errors['Actual']=='glm-5.3')&(errors['Predicted']=='glm-5.3')]
+print('classified correctly as glm:',len(glm_actual))
+print(glm_actual.iloc[0]['Text'])
+print("Errors shape:", errors.shape)
+print("\nActual GLM count:")
+print((errors['Actual'] == 'glm-5.3').sum())
+print("\nPredicted GLM count:")
+print((errors['Predicted'] == 'glm-5.3').sum())
+print("\nCorrect GLM count:")
+print(((errors['Actual'] == 'glm-5.3') &  (errors['Predicted'] == 'glm-5.3')).sum())
