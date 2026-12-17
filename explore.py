@@ -739,3 +739,17 @@ print("\nPredicted GLM count:")
 print((errors['Predicted'] == 'glm-5.3').sum())
 print("\nCorrect GLM count:")
 print(((errors['Actual'] == 'glm-5.3') &  (errors['Predicted'] == 'glm-5.3')).sum())
+# glm's turing test
+turing_text = glm_confusion.iloc[0]['Text']
+turing_char=char_tfidf.transform([turing_text])
+print(turing_char.shape)
+turing_word=word_tfidf.transform([turing_text])
+print(turing_word.shape)
+turing_combined = hstack([turing_char,turing_word])
+print(turing_combined.shape)
+# probabilty for llm
+turing_prob=final_model.predict_proba(turing_combined)
+print(turing_prob.shape)
+# prob with exact name
+prob_df=pd.DataFrame({'Model':final_model.classes_,'Probability':turing_prob[0]})
+print(prob_df)
