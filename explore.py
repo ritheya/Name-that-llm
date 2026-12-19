@@ -753,3 +753,19 @@ print(turing_prob.shape)
 # prob with exact name
 prob_df=pd.DataFrame({'Model':final_model.classes_,'Probability':turing_prob[0]})
 print(prob_df)
+# prob for correct classification
+correct_glm_text=glm_actual.iloc[0]['Text']
+correct_glm_char = char_tfidf.transform([correct_glm_text])
+correct_glm_word = word_tfidf.transform([correct_glm_text])
+correct_glm_combined=hstack([correct_glm_char,correct_glm_word])
+correct_glm_prob=final_model.predict_proba(correct_glm_combined)
+print(correct_glm_prob.shape)
+correct_glm_prob_df=pd.DataFrame({'Model':final_model.classes_,'Probability':correct_glm_prob[0]})
+print(correct_glm_prob_df)
+# investigation sol-luna
+sol_luna=misclassified[(misclassified['Actual']=='gpt-5.6-sol' ) & (misclassified['Predicted']=='gpt-5.6-luna')]
+print(sol_luna.shape)
+print(sol_luna.iloc[0]['Text'])
+print(sol_luna.iloc[2]['Text'])
+print(sol_luna.iloc[3]['Text'])
+
