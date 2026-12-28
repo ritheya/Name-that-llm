@@ -442,9 +442,9 @@ combined_lr_train_pred_4 = combined_lr_4.predict(x_train_combined)
 combined_lr_train_accuracy_4 = accuracy_score(y_train, combined_lr_train_pred_4)
 print("Combined train accuracy 4:", combined_lr_train_accuracy_4)
 # cross validation
-# from sklearn.model_selection import StratifiedGroupKFold
-# cv=StratifiedGroupKFold(n_splits=5,shuffle=True,random_state=42)
-# groups_train=train['prompt_id'].iloc[train_idx]
+from sklearn.model_selection import StratifiedGroupKFold
+cv=StratifiedGroupKFold(n_splits=5,shuffle=True,random_state=42)
+groups_train=train['prompt_id'].iloc[train_idx]
 # print(groups_train.shape)
 # cv_scores = []
 # for fold,(train_idx_cv,valid_idx_cv) in enumerate( cv.split(x_train,y_train,groups=groups_train)):
@@ -676,8 +676,8 @@ correct=errors[errors['Actual']==errors['Predicted']]
 print("Correct Predictions:")
 print(correct['Text'].str.split().str.len().mean())
 print("Incorrect predictions:")
-# 2
 print(misclassified['Text'].str.split().str.len().mean())
+# 2
 print("Correct median:",
       correct['Text'].str.split().str.len().median())
 print("Incorrect median:",
@@ -812,3 +812,81 @@ sol_error_combined = hstack([sol_error_char, sol_error_word])
 sol_correct_combined = hstack([sol_correct_char, sol_correct_word])
 print(sol_error_combined.shape)
 print(sol_correct_combined.shape)
+error_probs=final_model.predict_proba(sol_error_combined)
+correct_probs=final_model.predict_proba(sol_correct_combined)
+print(error_probs.shape)
+print(correct_probs.shape)
+error_avg=error_probs.mean(axis=0)
+correct_avg=correct_probs.mean(axis=0)
+print(error_avg)
+print(correct_avg)
+sol_comparison =pd.DataFrame({'Model':final_model.classes_,'Misclassified_sol':error_avg,'Correct_sol':correct_avg})
+print(sol_comparison)
+# classification report
+classification_report_f1score=class_report.sort_values(by='f1-score',ascending=False)
+print(classification_report_f1score)
+# till now t=100% but v=32% which is train is done wisely but on coming to b=unseen data it is not perform well so 
+# lets see what happens when we move from train to validation
+generalisation_gap=(final_model_train_accuracy-final_model_accuracy)
+print(generalisation_gap)
+# now do hypertuning to reuduce overfitting
+# C_values=[10,20,30,50,100]
+# result=[]
+# for c in C_values:
+#       final_model = LogisticRegression(C=c, max_iter=1000)
+#       final_model.fit(x_train_combined,y_train)
+#       final_train_pred_h=final_model.predict(x_train_combined)
+#       final_train_acc_h=accuracy_score(y_train,final_train_pred_h)
+#       final_val_pred_h=final_model.predict(x_val_combined)
+#       final_val_acc_h=accuracy_score(y_val,final_val_pred_h)
+#       result.append({'C':c,'Training accuracy':final_train_acc_h,'Validation accuracy':final_val_acc_h})
+# result_df=pd.DataFrame(result)
+# print(result_df)
+# for C_values=[0.001,0.1,1,10]
+#    C  Training accuracy  Validation accuracy
+# 0   0.001           0.748031             0.218519
+# 1   0.100           0.825382             0.235185
+# 2   1.000           0.994442             0.300000
+# 3  10.000           1.000000             0.324074
+# cvlaues=[10,20,50,100]
+#  C  Training accuracy  Validation accuracy
+# 0   10                1.0             0.324074
+# 1   20                1.0             0.325926
+# 2   30                1.0             0.320370
+# 3   50                1.0             0.311111
+# 4  100                1.0             0.311111
+# now we do cross validation for c=10 aand c=10 becaue they give moreover same high val
+# c_values=[10,20]
+# cv_results={c:[] for c in c_values}
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate(
+#       cv.split(text_train,y_train,groups=groups_train)
+# ):
+#       text_train_cv = text_train.iloc[train_idx_cv]
+#       text_valid_cv = text_train.iloc[valid_idx_cv]
+#       y_train_cv=y_train.iloc[train_idx_cv]
+#       y_valid_cv=y_train.iloc[valid_idx_cv]
+#       char_cv = TfidfVectorizer( analyzer='char', ngram_range=(3, 5),max_features=10000)
+#       x_char_train_cv = char_cv.fit_transform(text_train_cv)
+#       x_char_valid_cv = char_cv.transform(text_valid_cv)
+#       word_cv = TfidfVectorizer(max_features=10000)
+#       x_word_train_cv = word_cv.fit_transform(text_train_cv)
+#       x_word_valid_cv = word_cv.transform(text_valid_cv)
+#       x_train_cv = hstack([x_char_train_cv, x_word_train_cv])
+#       x_valid_cv = hstack([x_char_valid_cv, x_word_valid_cv])
+#       for c in c_values:
+#             model = LogisticRegression(C=c, max_iter=1000)
+#             model.fit(x_train_cv, y_train_cv)
+#             pred = model.predict(x_valid_cv)
+#             accuracy = accuracy_score(y_valid_cv, pred)
+#             cv_results[c].append(accuracy)
+# cv_avg={c:np.mean(scores) for c,scores in cv_results.items()}     
+# for c,avg in cv_avg.items():
+#       print(f'C={c}:Mean cv accuracy={avg:.4f}')
+ 
+print(final_model.coef_.shape)
+print(final_model.classes_[0])
+weights = final_model.coef_[0]
+top_indices = np.argsort(weights)[-10:][::-1]
+print(top_indices)
+word_features = word_tfidf.get_feature_names_out()
+print(word_features[16170 - 10000])
