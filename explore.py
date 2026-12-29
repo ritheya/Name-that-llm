@@ -888,5 +888,129 @@ print(final_model.classes_[0])
 weights = final_model.coef_[0]
 top_indices = np.argsort(weights)[-10:][::-1]
 print(top_indices)
-word_features = word_tfidf.get_feature_names_out()
-print(word_features[16170 - 10000])
+# our all top indices are  word features because it is greater than 10000 so we need to ompletely make it as words
+word_indices=top_indices-10000
+top_words=word_tfidf.get_feature_names_out()[word_indices]
+print(top_words)
+top_weights=weights[top_indices]
+feature_analysis=pd.DataFrame({'Features':top_words,'Weights':top_weights})
+print(feature_analysis)
+# low indieces which is negative coeff
+low_indices=np.argsort(weights)[:10]
+print(word_tfidf.get_feature_names_out()[low_indices-10000])
+#mapping
+char_features=char_tfidf.get_feature_names_out()
+word_features=word_tfidf.get_feature_names_out()
+for idx in low_indices:
+    if idx<10000:
+        feature=char_features[idx]
+        feature_type='Character'
+    else:
+        feature=word_features[idx-10000]
+        feature_type='Words'
+print(idx,feature_type,repr(feature),weights[idx])
+
+# for another class glm 5.3
+print(final_model.classes_[9])
+glm_weights=final_model.coef_[9]
+print(glm_weights)
+glm_top_indices=np.argsort(glm_weights)[-10:][::-1]
+print(glm_top_indices)
+glm_top_features = []
+for idx in glm_top_indices:
+    if idx < 10000:
+        feature = char_tfidf.get_feature_names_out()[idx]
+        feature_type = "Character"
+    else:
+        feature = word_tfidf.get_feature_names_out()[idx - 10000]
+        feature_type = "Word"
+    glm_top_features.append({
+        'Feature': feature,
+        'Type': feature_type,
+        'Weight': glm_weights[idx]
+    })
+glm_top_df = pd.DataFrame(glm_top_features)
+print(glm_top_df)
+glm_bottom_indices = np.argsort(glm_weights)[:10]
+glm_bottom_features = []
+for idx in glm_bottom_indices:
+    if idx < 10000:
+        feature = char_tfidf.get_feature_names_out()[idx]
+        feature_type = "Character"
+    else:
+        feature = word_tfidf.get_feature_names_out()[idx - 10000]
+        feature_type = "Word"
+    glm_bottom_features.append({
+        'Feature': feature,
+        'Type': feature_type,
+        'Weight': glm_weights[idx]
+    })
+glm_bottom_df=pd.DataFrame(glm_bottom_features)
+print(glm_bottom_df)
+# how lr do final prediction 
+# formula score=summation(tfif*weight)+intercept now we examine intercept
+print(final_model.intercept_)
+intercept_df=pd.DataFrame({'Model':final_model.classes_,'Intercept':final_model.intercept_})
+print(intercept_df)
+# the complestep is features -> Scores -> softmax -> prediction
+# now we need to do two steps raw score and softmax 
+# for raw score there will be decision function() and for softmax we use prediction_proba()
+# raw score
+raw_score_turing=final_model.decision_function(turing_combined)
+print(raw_score_turing.shape)
+print(raw_score_turing)
+turing_comparison=pd.DataFrame({'Model':final_model.classes_,'Turing_rawScore':raw_score_turing[0],'Probability':turing_prob[0]})
+print(turing_comparison.sort_values(by='Probability',ascending=False))
+# how softmax works
+exp_score=np.exp(raw_score_turing[0])
+mannual=exp_score/np.sum(exp_score)
+print(mannual)
+comparison=np.allclose(mannual,turing_prob[0])
+print(comparison)
+# improving model and reducing overfitting
+from sklearn.feature_selection import SelectKBest,chi2
+selector=SelectKBest(score_func=chi2,k=5000)
+x_train_selected=selector.fit_transform(x_train_combined,y_train)
+print(x_train_selected.shape)
+x_val_selected = selector.transform(x_val_combined)
+print(x_val_selected.shape)
+selected_model = LogisticRegression(C=10, max_iter=1000)
+selected_model.fit(x_train_selected, y_train)
+selected_model_pred=selected_model.predict(x_val_selected)
+selected_model_accuracy=accuracy_score(y_val,selected_model_pred)
+print("Selected model accuracy:", selected_model_accuracy)
+selected_model_train_pred=selected_model.predict(x_train_selected)
+selected_model_train_acc=accuracy_score(y_train,selected_model_train_pred)
+print('Selected mode  training accuracy :',selected_model_train_acc)
+# folds
+k_values=[5000,10000,15000,20000]
+# k_results={k:[] for k in k_values}
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate(
+#     cv.split(text_train,y_train,groups=groups_train)
+# ):
+#     text_train_cv = text_train.iloc[train_idx_cv]
+#     text_valid_cv = text_train.iloc[valid_idx_cv]
+#     y_train_cv = y_train.iloc[train_idx_cv]
+#     y_valid_cv = y_train.iloc[valid_idx_cv]
+#     char_cv = TfidfVectorizer( analyzer='char', ngram_range=(3, 5),max_features=10000)
+#     x_char_train_cv = char_cv.fit_transform(text_train_cv)
+#     x_char_valid_cv = char_cv.transform(text_valid_cv)
+#     word_cv = TfidfVectorizer(max_features=10000)
+#     x_word_train_cv = word_cv.fit_transform(text_train_cv)
+#     x_word_valid_cv = word_cv.transform(text_valid_cv)
+#     x_train_cv = hstack([x_char_train_cv, x_word_train_cv])
+#     x_valid_cv = hstack([x_char_valid_cv, x_word_valid_cv])
+#     for k in k_values:
+#      selector_cv = SelectKBest(score_func=chi2, k=k)
+#      x_train_selected_cv = selector_cv.fit_transform (x_train_cv, y_train_cv)
+#      x_valid_selected_cv = selector_cv.transform(x_valid_cv)
+#      model_cv = LogisticRegression(C=10, max_iter=1000)
+#      model_cv.fit(x_train_selected_cv, y_train_cv)
+#      pred_cv = model_cv.predict(x_valid_selected_cv)
+#      accuracy_cv = accuracy_score(y_valid_cv, pred_cv)
+#      k_results[k].append(accuracy_cv)
+#      print(f'k={k},Accuracy={accuracy_cv:.4f}')
+
+# since it gives good validation on 20000 features because reducing features may remove important feature so we need to rely on 20000
+# lets investigate training data of each class to examine why every class has diff percent
+print(y_train.value_counts())
