@@ -981,25 +981,25 @@ selected_model_accuracy=accuracy_score(y_val,selected_model_pred)
 print("Selected model accuracy:", selected_model_accuracy)
 selected_model_train_pred=selected_model.predict(x_train_selected)
 selected_model_train_acc=accuracy_score(y_train,selected_model_train_pred)
-print('Selected mode  training accuracy :',selected_model_train_acc)
+print('Selected model  training accuracy :',selected_model_train_acc)
 # folds
 k_values=[5000,10000,15000,20000]
-# k_results={k:[] for k in k_values}
-# for fold,(train_idx_cv,valid_idx_cv) in enumerate(
-#     cv.split(text_train,y_train,groups=groups_train)
-# ):
-#     text_train_cv = text_train.iloc[train_idx_cv]
-#     text_valid_cv = text_train.iloc[valid_idx_cv]
-#     y_train_cv = y_train.iloc[train_idx_cv]
-#     y_valid_cv = y_train.iloc[valid_idx_cv]
-#     char_cv = TfidfVectorizer( analyzer='char', ngram_range=(3, 5),max_features=10000)
-#     x_char_train_cv = char_cv.fit_transform(text_train_cv)
-#     x_char_valid_cv = char_cv.transform(text_valid_cv)
-#     word_cv = TfidfVectorizer(max_features=10000)
-#     x_word_train_cv = word_cv.fit_transform(text_train_cv)
-#     x_word_valid_cv = word_cv.transform(text_valid_cv)
-#     x_train_cv = hstack([x_char_train_cv, x_word_train_cv])
-#     x_valid_cv = hstack([x_char_valid_cv, x_word_valid_cv])
+k_results={k:[] for k in k_values}
+for fold,(train_idx_cv,valid_idx_cv) in enumerate(
+    cv.split(text_train,y_train,groups=groups_train)
+):
+    text_train_cv = text_train.iloc[train_idx_cv]
+    text_valid_cv = text_train.iloc[valid_idx_cv]
+    y_train_cv = y_train.iloc[train_idx_cv]
+    y_valid_cv = y_train.iloc[valid_idx_cv]
+    char_cv = TfidfVectorizer( analyzer='char', ngram_range=(3, 5),max_features=10000)
+    x_char_train_cv = char_cv.fit_transform(text_train_cv)
+    x_char_valid_cv = char_cv.transform(text_valid_cv)
+    word_cv = TfidfVectorizer(max_features=10000)
+    x_word_train_cv = word_cv.fit_transform(text_train_cv)
+    x_word_valid_cv = word_cv.transform(text_valid_cv)
+    x_train_cv = hstack([x_char_train_cv, x_word_train_cv])
+    x_valid_cv = hstack([x_char_valid_cv, x_word_valid_cv])
 #     for k in k_values:
 #      selector_cv = SelectKBest(score_func=chi2, k=k)
 #      x_train_selected_cv = selector_cv.fit_transform (x_train_cv, y_train_cv)
@@ -1013,4 +1013,68 @@ k_values=[5000,10000,15000,20000]
 
 # since it gives good validation on 20000 features because reducing features may remove important feature so we need to rely on 20000
 # lets investigate training data of each class to examine why every class has diff percent
-print(y_train.value_counts())
+# # l1 reg
+# l1_model=LogisticRegression(C=100,l1_ratio=1,solver='saga',max_iter=3000)
+# l1_model.fit(x_train_cv,y_train_cv)
+# l1_pred=l1_model.predict(x_valid_cv)
+# l1_accu=accuracy_score(y_valid_cv,l1_pred)
+# print('L1 accuracy for val:',l1_accu)
+# l1_train_pred=l1_model.predict(x_train_cv)
+# l1_train_accu=accuracy_score(y_train_cv,l1_train_pred)
+# print('L1 accuracy for train:',l1_train_accu)
+# zero_count=np.sum(l1_model.coef_==0)
+# total_count=l1_model.coef_.size
+# zero_count_percentage=zero_count/total_count
+# print("Zero count:",zero_count)
+# print("Total count:",total_count)
+# print("Percentage:",zero_count_percentage)
+# now word ngram changing
+# scores=[]
+# for fold,(train_idx_cv,valid_idx_cv) in enumerate(
+#     cv.split(text_train,y_train,groups=groups_train)
+# ):
+#     text_train_cv=text_train.iloc[train_idx_cv]
+#     text_valid_cv=text_train.iloc[valid_idx_cv]
+#     y_train_cv = y_train.iloc[train_idx_cv]
+#     y_valid_cv = y_train.iloc[valid_idx_cv]
+#     char_cv = TfidfVectorizer( analyzer='char', ngram_range=(3, 5),max_features=10000,sublinear_tf=True)
+#     x_char_train_cv = char_cv.fit_transform(text_train_cv)
+#     x_char_valid_cv = char_cv.transform(text_valid_cv)
+#     word_cv = TfidfVectorizer(max_features=10000,sublinear_tf=True)
+#     x_word_train_cv = word_cv.fit_transform(text_train_cv)
+#     x_word_valid_cv = word_cv.transform(text_valid_cv)
+#     x_train_cv = hstack([x_char_train_cv, x_word_train_cv])
+#     x_valid_cv = hstack([x_char_valid_cv, x_word_valid_cv])
+#     model = LogisticRegression(C=10, max_iter=1000)
+#     model.fit(x_train_cv, y_train_cv)
+#     pred = model.predict(x_valid_cv)
+#     accuracy = accuracy_score(y_valid_cv, pred)
+#     scores.append(accuracy)
+# print(scores)
+# print("Mean CV Accuracy:", np.mean(scores))
+    
+# final model to submit
+test = pd.read_csv("test.csv")
+print(test.head())
+print(test.shape)
+print(test.columns)
+print(test.isnull().sum())
+text_test=test['text']
+x_char_test=char_tfidf.transform(text_test)
+x_word_test=word_tfidf.transform(text_test)
+x_test_combined=hstack([x_char_test,x_word_test])
+test_prediction=final_model.predict(x_test_combined)
+print(test_prediction)
+sample_submission = pd.read_parquet("sample_submission.parquet")
+print(sample_submission.head())
+print(sample_submission.shape)
+print(sample_submission.columns)
+sub_df=pd.DataFrame({'id':test['id'],'model':test_prediction})
+print(sub_df)
+test_prob=final_model.predict_proba(x_test_combined)
+print(test_prob.shape)
+test_prob_df=pd.DataFrame(test_prob.T,index=final_model.classes_)
+print(test_prob)
+test_prob_df.to_parquet('Submission.parquet',index=False)
+import os
+print(os.getcwd)
