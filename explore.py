@@ -1037,10 +1037,10 @@ for fold,(train_idx_cv,valid_idx_cv) in enumerate(
 #     text_valid_cv=text_train.iloc[valid_idx_cv]
 #     y_train_cv = y_train.iloc[train_idx_cv]
 #     y_valid_cv = y_train.iloc[valid_idx_cv]
-#     char_cv = TfidfVectorizer( analyzer='char', ngram_range=(3, 5),max_features=10000,sublinear_tf=True)
+#     char_cv = TfidfVectorizer( analyzer='char', ngram_range=(3, 5),max_features=10000)
 #     x_char_train_cv = char_cv.fit_transform(text_train_cv)
 #     x_char_valid_cv = char_cv.transform(text_valid_cv)
-#     word_cv = TfidfVectorizer(max_features=10000,sublinear_tf=True)
+#     word_cv = TfidfVectorizer(max_features=10000)
 #     x_word_train_cv = word_cv.fit_transform(text_train_cv)
 #     x_word_valid_cv = word_cv.transform(text_valid_cv)
 #     x_train_cv = hstack([x_char_train_cv, x_word_train_cv])
@@ -1053,28 +1053,30 @@ for fold,(train_idx_cv,valid_idx_cv) in enumerate(
 # print(scores)
 # print("Mean CV Accuracy:", np.mean(scores))
     
-# final model to submit
-test = pd.read_csv("test.csv")
-print(test.head())
-print(test.shape)
-print(test.columns)
-print(test.isnull().sum())
-text_test=test['text']
-x_char_test=char_tfidf.transform(text_test)
-x_word_test=word_tfidf.transform(text_test)
-x_test_combined=hstack([x_char_test,x_word_test])
-test_prediction=final_model.predict(x_test_combined)
-print(test_prediction)
-sample_submission = pd.read_parquet("sample_submission.parquet")
-print(sample_submission.head())
-print(sample_submission.shape)
-print(sample_submission.columns)
-sub_df=pd.DataFrame({'id':test['id'],'model':test_prediction})
-print(sub_df)
-test_prob=final_model.predict_proba(x_test_combined)
-print(test_prob.shape)
-test_prob_df=pd.DataFrame(test_prob.T,index=final_model.classes_)
-print(test_prob)
-test_prob_df.to_parquet('Submission.parquet',index=False)
-import os
-print(os.getcwd)
+# after submitting version 1 we got 0.319 soo lets moove
+from sklearn.metrics import balanced_accuracy_score
+scores={}
+for char_range in [(3,5),(2,6)]:
+    fold_scores=[]
+    for train_idx_cv, valid_idx_cv in cv.split( text_train, y_train, groups=groups_train):
+        text_train_cv = text_train.iloc[train_idx_cv]
+        text_valid_cv = text_train.iloc[valid_idx_cv]
+        y_train_cv = y_train.iloc[train_idx_cv]
+        y_valid_cv = y_train.iloc[valid_idx_cv]
+        char_tfidf = TfidfVectorizer(analyzer='char',ngram_range=char_range,max_features=10000)
+        word_tfidf = TfidfVectorizer(max_features=10000)
+        char_train = char_tfidf.fit_transform(text_train_cv)
+        char_valid = char_tfidf.transform(text_valid_cv)
+        word_train = word_tfidf.fit_transform(text_train_cv)
+        word_valid = word_tfidf.transform(text_valid_cv)
+        x_train_cv = hstack([char_train, word_train])
+        x_valid_cv = hstack([char_valid, word_valid])
+        model = LogisticRegression(C=10, max_iter=1000)
+        model.fit(x_train_cv, y_train_cv)
+        predictions = model.predict(x_valid_cv)
+        score = balanced_accuracy_score(y_valid_cv, predictions)
+        fold_scores.append(score)
+        scores[char_range]=fold_scores
+for char_range,fold_scores in scores.items():
+    print(f'Char_range {char_range}:'
+          f'Mean:{np.mean(fold_scores):.4f}')
